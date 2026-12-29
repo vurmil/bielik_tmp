@@ -8,7 +8,8 @@ on:
 
 permissions:
   contents: read
-  packages: write # Potrzebne do wypychania obrazu do GHCR
+  packages: write
+  security-events: write
 
 env:
   REGISTRY: ghcr.io
@@ -77,18 +78,39 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
 
+      # 1. Skan do zakładki Job Summary (tabela)
+      - name: Run Trivy vulnerability scanner (Summary table)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: 'table'
+          output: 'trivy-report.txt'
+          exit-code: '0'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Publish Trivy report to Job Summary
+        if: always()
+        run: |
+          echo "### Trivy Vulnerability Scan (CRITICAL, HIGH)" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat trivy-report.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      # 2. Skan do zakładki Security -> Code scanning (SARIF)
       - name: Run Trivy vulnerability scanner (SARIF)
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           format: 'sarif'
           output: 'trivy-results.sarif'
+          exit-code: '0'
           severity: 'CRITICAL,HIGH'
 
       - name: Upload Trivy scan results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
+          sarif_file: 'trivy-results.sarif'
           sarif_file: 'trivy-results.sarif'
 
   # -------------------------------------------------------------------------
