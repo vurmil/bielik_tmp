@@ -111,7 +111,6 @@ jobs:
         if: always()
         with:
           sarif_file: 'trivy-results.sarif'
-          sarif_file: 'trivy-results.sarif'
 
   # -------------------------------------------------------------------------
   # 3. DEPLOY NA VPS PRZEZ SSH + DOCKER COMPOSE (tylko po udanym buildzie)
