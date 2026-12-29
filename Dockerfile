@@ -4,6 +4,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-dev --no-install-project
 
+
 # --- Stage 2: runtime ---
 FROM python:3.12-slim-bookworm
 WORKDIR /app
