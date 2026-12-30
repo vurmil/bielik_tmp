@@ -7,6 +7,12 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 # --- Stage 2: runtime ---
 FROM python:3.12-slim-bookworm
+ARG BUILD_DATE
+ARG VCS_REF
+ARG VERSION
+LABEL org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.version="${VERSION}"
 WORKDIR /srv
 RUN useradd -m -u 1000 appuser
 COPY --from=builder /srv/.venv /srv/.venv

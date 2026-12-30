@@ -89,7 +89,7 @@ jobs:
 
       - name: Pytest
         run: uv run pytest || [ $? -eq 5 ]
-        # Kod 5 = brakuje testów; jak będą to testy w app/ będą uruchamiane automatycznie
+        # Kod 5 = brakuje testów; jak będą to testy w backend/tests/ będą uruchamiane automatycznie
 
   frontend-build:
     if: github.event_name != 'workflow_dispatch'
@@ -114,8 +114,21 @@ jobs:
       - name: Build (typecheck + Vite)
         run: npm run build
 
+  extract-version:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Extract project version
+        id: version
+        run: ./.github/scripts/extract_version.sh
+
   build-and-push:
-    needs: [app-lint-and-test, backend-lint-and-test, frontend-build]
+    needs: [extract-version, app-lint-and-test, backend-lint-and-test, frontend-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     strategy:
@@ -156,11 +169,11 @@ jobs:
             org.opencontainers.image.description=Write For Bielik to prosta aplikacja do zbierania próbek polskiego pisma odręcznego
             org.opencontainers.image.version=${{ needs.extract-version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.created=${{ github.event.repository.updated_at }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            org.opencontainers.image.created=${{ github.run_started_at }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           build-args: |
-            BUILD_DATE=${{ github.event.repository.updated_at }}
+            BUILD_DATE=${{ github.run_started_at }}
             VCS_REF=${{ github.sha }}
             VERSION=${{ needs.extract-version.outputs.version }}
 

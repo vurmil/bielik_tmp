@@ -13,6 +13,12 @@ RUN xcaddy build v2.11.9 --output /caddy \
     --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2
 
 FROM caddy:2.11-alpine
+ARG BUILD_DATE
+ARG VCS_REF
+ARG VERSION
+LABEL org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.version="${VERSION}"
 RUN apk upgrade --no-cache && apk del --no-cache curl
 COPY --from=caddy /caddy /usr/bin/caddy
 COPY Caddyfile /etc/caddy/Caddyfile

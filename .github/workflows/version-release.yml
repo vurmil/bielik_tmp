@@ -1,0 +1,89 @@
+name: Version Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nowa wersja SemVer (np. 1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: version-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
+
+      - name: Install required Python versions
+        run: |
+          uv python install 3.12
+          uv python install 3.14
+
+      - name: Validate version and tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ./.github/scripts/validate_semver.sh "$VERSION"
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "Error: tag v$VERSION already exists" >&2
+            exit 1
+          fi
+
+      - name: Update version files
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./.github/scripts/create_release.sh "$VERSION"
+
+      - name: Generate release notes
+        env:
+          VERSION: ${{ inputs.version }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: ./.github/scripts/generate_release_notes.sh -v "$VERSION" -p
+
+      - name: Commit, tag and create GitHub Release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add VERSION app/pyproject.toml app/uv.lock backend/pyproject.toml backend/uv.lock RELEASE_NOTES.md
+          if git diff --cached --quiet; then
+            echo "Error: no changes to commit" >&2
+            exit 1
+          fi
+
+          git commit -m "chore(release): v$VERSION"
+          git push origin main
+
+          git branch "release/$VERSION" HEAD
+          git push origin "release/$VERSION"
+
+          git tag -a "v$VERSION" -m "Release v$VERSION"
+          git push origin "v$VERSION"
+
+          gh release create "v$VERSION" \
+            --title "v$VERSION" \
+            --notes-file RELEASE_NOTES.md \
+            --verify-tag

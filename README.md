@@ -129,7 +129,10 @@ Grafana i porty aplikacji są zbindowane do `127.0.0.1`.
 
 ## CI/CD
 
-....
+- **PR / push do `main`** — lint, typy i testy `app/` i `backend/`, build i typecheck `frontend/`.
+- **Push do `main`** — odczyt wersji z pliku `VERSION`, budowa i push obrazów `app`, `backend`, `frontend` do GHCR (z etykietami OCI), skan Trivy oraz automatyczny deploy na **development**.
+- **Wersjonowanie** — plik `VERSION` jest źródłem wersji; synchronizowane są też `app/pyproject.toml`, `app/uv.lock`, `backend/pyproject.toml` i `backend/uv.lock`.
+- **Release** — Actions → **Version Release** → **Run workflow** i podaj wersję SemVer (np. `1.0.0`). Workflow aktualizuje pliki wersji, generuje `RELEASE_NOTES.md` (Gemini, jeśli ustawisz sekret `GEMINI_API_KEY`; w przeciwnym razie prosta lista zmian), tworzy tag `vX.Y.Z`, gałąź `release/X.Y.Z` i GitHub Release.
 
 **Production** nie jest wdrażany automatycznie (pokaz możliwości). Aby wdrożyć ręcznie:
 
