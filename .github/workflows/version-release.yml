@@ -65,6 +65,25 @@ jobs:
           fi
           echo "Branch '$BRANCH_NAME' does not exist, proceeding..."
 
+      - name: Generate release notes entry
+        env:
+          NEW_VERSION: ${{ steps.validate.outputs.version }}
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            CHANGES=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s" --no-merges)
+          else
+            CHANGES=$(git log -n 20 --pretty=format:"- %s" --no-merges)
+          fi
+          {
+            echo "# Release Notes - v${NEW_VERSION}"
+            echo ""
+            echo "${CHANGES}"
+            echo ""
+            [ -f RELEASE_NOTES.md ] && cat RELEASE_NOTES.md
+          } > RELEASE_NOTES.md.tmp
+          mv RELEASE_NOTES.md.tmp RELEASE_NOTES.md
+
       - name: Create release branch, commit version and push tag
         env:
           NEW_VERSION: ${{ steps.validate.outputs.version }}
