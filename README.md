@@ -131,7 +131,7 @@ Grafana i porty aplikacji są zbindowane do `127.0.0.1`.
 
 ....
 
-**Production** nie jest wdrażany automatycznie. Aby wdrożyć ręcznie:
+**Production** nie jest wdrażany automatycznie (pokaz możliwości). Aby wdrożyć ręcznie:
 
 1. Wejdź w GitHub → **Actions** → **CI/CD**.
 2. Kliknij **Run workflow**, wybierz gałąź `main`.
