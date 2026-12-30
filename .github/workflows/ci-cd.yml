@@ -151,19 +151,6 @@ jobs:
             ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.name }}:latest
             ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.name }}:${{ github.sha }}
 
-      - name: Expose app for manual testing
-        if: matrix.name == 'app'
-        timeout-minutes: 20
-        run: |
-          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
-          chmod +x /usr/local/bin/cloudflared
-
-          cloudflared tunnel --url http://localhost:8000 > tunnel.log 2>&1 &
-          sleep 5
-          grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' tunnel.log | head -n 1
-
-          sleep 1200
-
   # -------------------------------------------------------------------------
   # 5. SKANOWANIE BEZPIECZEŃSTWA OBRAZÓW (Trivy) - app, backend, frontend
   # -------------------------------------------------------------------------
