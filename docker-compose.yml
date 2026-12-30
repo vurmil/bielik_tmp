@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${IMAGE_PREFIX:-ghcr.io/vurmil/bielik_tmp}/app:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/speakleash/write-for-bielik}/app:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:8001:8000"
@@ -11,7 +11,7 @@ services:
       retries: 3
 
   backend:
-    image: ${IMAGE_PREFIX:-ghcr.io/vurmil/bielik_tmp}/backend:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/speakleash/write-for-bielik}/backend:latest
     restart: unless-stopped
     env_file:
       - .env
@@ -24,7 +24,7 @@ services:
       retries: 3
 
   frontend:
-    image: ${IMAGE_PREFIX:-ghcr.io/vurmil/bielik_tmp}/frontend:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/speakleash/write-for-bielik}/frontend:latest
     restart: unless-stopped
     env_file:
       - .env
