@@ -1,0 +1,61 @@
+name: Credit merged PR contributors
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: readme-contributors-${{ github.event.repository.id }}
+  cancel-in-progress: false
+
+jobs:
+  add-contributor:
+    name: Add contributor to README
+    if: >-
+      github.repository == 'rangermix/TwitchDropsMiner' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.default_branch == 'main'
+    permissions:
+      contents: write
+      pull-requests: read
+    runs-on: ubuntu-latest
+
+    steps:
+      # This write-capable job executes only code already on trusted main.
+      - name: Checkout default branch
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Update contributor credits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pull_requests="$RUNNER_TEMP/contributor-pulls.json"
+          gh api --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/pulls?base=main&state=closed&per_page=100" > "$pull_requests"
+          python .github/scripts/update_contributors.py --readme README.md \
+            --merged-prs "$pull_requests" --repository "$GITHUB_REPOSITORY"
+
+      - name: Commit contributor credits
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "No new contributor credits."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- README.md
+          git commit -m "docs: credit merged pull request contributors"
+          # Never overwrite concurrent edits. A newer main push queues another scan.
+          git push origin HEAD:refs/heads/main

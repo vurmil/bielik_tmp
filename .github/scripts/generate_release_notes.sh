@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Usage: GEMINI_API_KEY=<key> ./generate_release_notes.sh -v <version> [-p]
 #   -v <version>  version to generate notes for
-#   -p            write/update RELEASE_NOTES.md (default is dry run: print only)
+#   -p            write/update RELEASE_NOTES.md and commit it (default is dry run)
 #
 # Uses Gemini when GEMINI_API_KEY is available. If the key is missing or the API
 # call fails, falls back to a simple list of changes from git history.
@@ -36,7 +36,18 @@ if [ -f RELEASE_NOTES.md ] && grep -Fq "# Release Notes - v$VERSION" RELEASE_NOT
     exit 0
 fi
 
-PREV_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+PREV_TAG=""
+if [ -x "$ROOT_DIR/.github/scripts/get_previous_version.sh" ]; then
+    PREV_VERSION="$("$ROOT_DIR/.github/scripts/get_previous_version.sh" "$VERSION" 2>/dev/null || true)"
+    if [ -n "$PREV_VERSION" ] && git rev-parse -q --verify "refs/tags/v$PREV_VERSION" >/dev/null 2>&1; then
+        PREV_TAG="v$PREV_VERSION"
+    fi
+fi
+
+if [ -z "$PREV_TAG" ]; then
+    PREV_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+fi
+
 if [ -n "$PREV_TAG" ]; then
     echo "Collecting changes since $PREV_TAG..."
     COMMIT_LIST="$(git log "$PREV_TAG..HEAD" --no-merges --pretty=format:'- %s')"
@@ -124,4 +135,10 @@ else
     printf '%s\n' "$NOTES" > RELEASE_NOTES.md
 fi
 
-echo "Release notes written for v$VERSION"
+git config user.name "github-actions[bot]"
+git config user.email "github-actions[bot]@users.noreply.github.com"
+git add RELEASE_NOTES.md
+git commit -m "docs: auto-generate release notes for v$VERSION"
+git push origin HEAD
+
+echo "Release notes generated and committed for v$VERSION"

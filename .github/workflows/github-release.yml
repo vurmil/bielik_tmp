@@ -1,0 +1,72 @@
+name: GitHub Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CURRENT_BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+
+jobs:
+  create-github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout verified release source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Extract version from release branch
+        id: extract
+        run: ./.github/scripts/extract_version.sh "$CURRENT_BRANCH_NAME"
+
+      - name: Validate version format
+        id: validate
+        run: ./.github/scripts/validate_semver.sh "${{ steps.extract.outputs.version }}"
+
+      - name: Verify release tag matches the source commit
+        env:
+          RELEASE_VERSION: ${{ steps.extract.outputs.version }}
+        run: |
+          TAG_COMMIT="$(git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}")"
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          if [ "$TAG_COMMIT" != "$SOURCE_COMMIT" ]; then
+            echo "Release tag v${RELEASE_VERSION} does not point to the release source commit" >&2
+            exit 1
+          fi
+
+      - name: Extract release notes
+        env:
+          RELEASE_VERSION: ${{ steps.extract.outputs.version }}
+          IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+        run: ./.github/scripts/extract_release_notes.sh "$RELEASE_VERSION"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.extract.outputs.version }}
+          IS_PRERELEASE: ${{ steps.validate.outputs.is_prerelease }}
+        run: |
+          TAG="v${RELEASE_VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; refusing to overwrite it" >&2
+            exit 1
+          fi
+
+          ARGS=(--title "Release v${RELEASE_VERSION}" --notes-file release_notes.md --verify-tag)
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+
+          gh release create "$TAG" "${ARGS[@]}"

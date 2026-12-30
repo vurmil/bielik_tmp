@@ -4,25 +4,32 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Nowa wersja SemVer (np. 1.0.0)"
+        description: "Nowa wersja SemVer (np. 1.2.3 lub 2.0.0-rc.1)"
         required: true
         type: string
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: version-release
   cancel-in-progress: false
 
+env:
+  CURRENT_BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+
 jobs:
-  release:
+  create-release-branch:
+    name: Create Release Branch
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
         with:
           ref: main
+          token: ${{ secrets.PUBLISHER_TOKEN || github.token }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -37,53 +44,48 @@ jobs:
           uv python install 3.12
           uv python install 3.14
 
-      - name: Validate version and tag
+      - name: Extract current version
+        id: extract
+        run: ./.github/scripts/extract_version.sh
+
+      - name: Validate new version and range
+        id: validate
         env:
-          VERSION: ${{ inputs.version }}
+          NEW_VERSION: ${{ github.event.inputs.version }}
+        run: ./.github/scripts/validate_semver.sh "$NEW_VERSION" ">${{ steps.extract.outputs.version }}"
+
+      - name: Check that release branch does not exist
+        env:
+          NEW_VERSION: ${{ steps.validate.outputs.version }}
         run: |
-          ./.github/scripts/validate_semver.sh "$VERSION"
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "Error: tag v$VERSION already exists" >&2
+          BRANCH_NAME="release/$NEW_VERSION"
+          if git ls-remote --heads origin "$BRANCH_NAME" | grep -q "refs/heads/$BRANCH_NAME$"; then
+            echo "Error: branch '$BRANCH_NAME' already exists" >&2
             exit 1
           fi
+          echo "Branch '$BRANCH_NAME' does not exist, proceeding..."
 
-      - name: Update version files
+      - name: Auto-generate release notes if missing
         env:
-          VERSION: ${{ inputs.version }}
-        run: ./.github/scripts/create_release.sh "$VERSION"
-
-      - name: Generate release notes
-        env:
-          VERSION: ${{ inputs.version }}
+          NEW_VERSION: ${{ steps.validate.outputs.version }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-        run: ./.github/scripts/generate_release_notes.sh -v "$VERSION" -p
+        run: ./.github/scripts/generate_release_notes.sh -v "$NEW_VERSION" -p
 
-      - name: Commit, tag and create GitHub Release
+      - name: Create release branch, commit version and push tag
         env:
-          VERSION: ${{ inputs.version }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_VERSION: ${{ steps.validate.outputs.version }}
+        run: ./.github/scripts/create_release.sh "$NEW_VERSION" "$CURRENT_BRANCH_NAME"
+
+      - name: Trigger Docker Release workflow when no PAT is configured
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHER_TOKEN: ${{ secrets.PUBLISHER_TOKEN }}
+          NEW_VERSION: ${{ steps.validate.outputs.version }}
         run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          git add VERSION app/pyproject.toml app/uv.lock backend/pyproject.toml backend/uv.lock RELEASE_NOTES.md
-          if git diff --cached --quiet; then
-            echo "Error: no changes to commit" >&2
-            exit 1
+          if [ -z "${PUBLISHER_TOKEN:-}" ]; then
+            echo "PUBLISHER_TOKEN not set; dispatching Docker Release workflow explicitly"
+            gh workflow run docker-release.yml --repo "$GITHUB_REPOSITORY" --ref "release/$NEW_VERSION"
+          else
+            echo "PUBLISHER_TOKEN is set; release branch push will trigger Docker Release workflow"
           fi
-
-          git commit -m "chore(release): v$VERSION"
-          git push origin main
-
-          git branch "release/$VERSION" HEAD
-          git push origin "release/$VERSION"
-
-          git tag -a "v$VERSION" -m "Release v$VERSION"
-          git push origin "v$VERSION"
-
-          gh release create "v$VERSION" \
-            --title "v$VERSION" \
-            --notes-file RELEASE_NOTES.md \
-            --verify-tag
