@@ -169,11 +169,17 @@ jobs:
             org.opencontainers.image.description=Write For Bielik to prosta aplikacja do zbierania próbek polskiego pisma odręcznego
             org.opencontainers.image.version=${{ needs.extract-version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.created=${{ github.run_started_at }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
+          annotations: |
+            org.opencontainers.image.title=Write for Bielik
+            org.opencontainers.image.description=Write For Bielik to prosta aplikacja do zbierania próbek polskiego pisma odręcznego
+            org.opencontainers.image.version=${{ needs.extract-version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           build-args: |
-            BUILD_DATE=${{ github.run_started_at }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
             VERSION=${{ needs.extract-version.outputs.version }}
 
