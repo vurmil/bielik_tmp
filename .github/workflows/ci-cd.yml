@@ -23,9 +23,6 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
-  # -------------------------------------------------------------------------
-  # 1. APLIKACJA TESTOWA (app/) - JAKOŚĆ KODU, TYPY I TESTY
-  # -------------------------------------------------------------------------
   app-lint-and-test:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -58,11 +55,8 @@ jobs:
 
       - name: Pytest
         run: uv run pytest || [ $? -eq 5 ]
-        # Kod 5 = brak testów; testy w app/ będą uruchamiane automatycznie
+        # Kod 5 = brakuje testów; jak będą to testy w app/ będą uruchamiane automatycznie
 
-  # -------------------------------------------------------------------------
-  # 2. BACKEND (backend/) - LINT, TYPY I TESTY (Python 3.14 + uv)
-  # -------------------------------------------------------------------------
   backend-lint-and-test:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -95,11 +89,8 @@ jobs:
 
       - name: Pytest
         run: uv run pytest || [ $? -eq 5 ]
-        # Kod 5 = brak testów; testy w backend/tests/ będą uruchamiane automatycznie
+        # Kod 5 = brakuje testów; jak będą to testy w app/ będą uruchamiane automatycznie
 
-  # -------------------------------------------------------------------------
-  # 3. FRONTEND (frontend/) - BUILD I TYPY (tsc + vite)
-  # -------------------------------------------------------------------------
   frontend-build:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -123,10 +114,6 @@ jobs:
       - name: Build (typecheck + Vite)
         run: npm run build
 
-  # -------------------------------------------------------------------------
-  # 4. BUILD, PUSH DO GHCR I SKAN TRIVY (tylko po merge/push do main)
-  #    Obrazy: app, backend, frontend
-  # -------------------------------------------------------------------------
   build-and-push:
     needs: [app-lint-and-test, backend-lint-and-test, frontend-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -164,9 +151,6 @@ jobs:
             ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.name }}:latest
             ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.name }}:${{ github.sha }}
 
-  # -------------------------------------------------------------------------
-  # 5. SKANOWANIE BEZPIECZEŃSTWA OBRAZÓW (Trivy) - app, backend, frontend
-  # -------------------------------------------------------------------------
   trivy-scan:
     needs: build-and-push
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -183,7 +167,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 1. Skan do zakładki Job Summary (tabela)
       - name: Run Trivy vulnerability scanner (Summary table)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -201,27 +184,23 @@ jobs:
           cat trivy-report.txt >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-      # 2. Skan do zakładki Security -> Code scanning (SARIF)
-      - name: Run Trivy vulnerability scanner (SARIF)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          exit-code: '0'
-          severity: 'CRITICAL,HIGH'
+      # Skan do GITHUBA (repo musi być publiczne, albo licka))
+      #- name: Run Trivy vulnerability scanner (SARIF)
+      #  uses: aquasecurity/trivy-action@v0.36.0
+      #  with:
+      #    image-ref: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}
+      #    format: 'sarif'
+      #    output: 'trivy-results.sarif'
+      #    exit-code: '0'
+      #    severity: 'CRITICAL,HIGH'
 
-      - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always()
-        with:
-          sarif_file: 'trivy-results.sarif'
-          category: trivy-${{ matrix.image }}
+      #- name: Upload Trivy scan results to GitHub Security tab
+      #  uses: github/codeql-action/upload-sarif@v4
+      #  if: always()
+      #  with:
+      #    sarif_file: 'trivy-results.sarif'
+      #    category: trivy-${{ matrix.image }}
 
-  # -------------------------------------------------------------------------
-  # 6. DEPLOY NA VPS PRZEZ SSH + DOCKER COMPOSE (backend + frontend)
-  #    app nie jest automatycznie deployowana
-  # -------------------------------------------------------------------------
   deploy_dev:
     needs: trivy-scan
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -246,7 +225,6 @@ jobs:
             docker image prune -f
 
   deploy_prod:
-    # Tylko ręczne uruchomienie: Actions -> CI/CD -> Run workflow -> zaznacz deploy_prod
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_prod == true
     runs-on: ubuntu-latest
     environment:

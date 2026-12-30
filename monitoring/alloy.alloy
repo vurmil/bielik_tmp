@@ -1,4 +1,3 @@
-// Zbiera logi ze wszystkich kontenerów Dockera i wysyła je do Loki.
 discovery.docker "containers" {
   host             = "unix:///var/run/docker.sock"
   refresh_interval = "5s"
