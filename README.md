@@ -2,12 +2,12 @@
 
 Projekt składa się z trzech aplikacji:
 
-- `app/` — testowa aplikacja FastAPI (`/` i `/health`, metryki na `/metrics`)
-- `backend/` — backend FastAPI z gałęzi `team-alfa` (PostgreSQL, S3, Bielik)
-- `frontend/` — aplikacja React/Vite z gałęzi `team-alfa` serwowana przez Caddy
-- `monitoring/` — Prometheus, Grafana, Loki i Grafana Alloy (dashboardy i datasource'y są provisionowane automatycznie)
+- `app/` - testowa aplikacja FastAPI (`/` i `/health`, metryki na `/metrics`)
+- `backend/` - backend FastAPI z gałęzi `team-alfa` (PostgreSQL, S3, Bielik)
+- `frontend/` - aplikacja React/Vite z gałęzi `team-alfa` serwowana przez Caddy
+- `monitoring/` - Prometheus, Grafana, Loki i Grafana Alloy (dashboardy i datasource'y są provisionowane automatycznie)
 
-> **Uwaga:** `backend/` i `frontend/` pochodzą z gałęzi `team-alfa` i **nie działają w pełni** w tym zestawieniu — uruchamiane są bez bazy danych i pozostałych wymaganych zależności. Służą wyłącznie do pokazania działania monitoringu i prezentacji projektu.
+> **Uwaga:** `backend/` i `frontend/` pochodzą z gałęzi `team-alfa` i **nie działają w pełni** w tym zestawieniu - uruchamiane są bez bazy danych i pozostałych wymaganych zależności. Służą wyłącznie do pokazania działania monitoringu i prezentacji projektu.
 
 ## Wymagania
 
@@ -72,12 +72,12 @@ docker compose up -d
 
 Przykład znajduje się w `.env.example`. Najważniejsze zmienne:
 
-- `GRAFANA_PASSWORD` — hasło administratora Grafany (login: `admin`)
-- `SITE_ADDRESS` — adres głównej strony dla Caddy, np. `example.com`
-- `ADMIN_ADDRESS` / `ADMIN_ALLOW` — adres i dozwolone IP panelu admina
-- `PG*` — dane połączenia z PostgreSQL dla backendu
-- `AWS_*` i `S3_BUCKET` — dostęp do magazynu zdjęć S3
-- `BIELIK_URL`, `BIELIK_MODEL`, `TEXT_STOCK` — konfiguracja generowania tekstów
+- `GRAFANA_PASSWORD` - hasło administratora Grafany (login: `admin`)
+- `SITE_ADDRESS` - adres głównej strony dla Caddy, np. `example.com`
+- `ADMIN_ADDRESS` / `ADMIN_ALLOW` - adres i dozwolone IP panelu admina
+- `PG*` - dane połączenia z PostgreSQL dla backendu
+- `AWS_*` i `S3_BUCKET` - dostęp do magazynu zdjęć S3
+- `BIELIK_URL`, `BIELIK_MODEL`, `TEXT_STOCK` - konfiguracja generowania tekstów
 
 Plik `.env` jest wymagany, ponieważ usługi `backend` i `frontend` mają `env_file: .env`.
 
@@ -114,29 +114,29 @@ i wejdź na `http://127.0.0.1:3000`.
 
 ## Zrzuty ekranu
 
-### Grafana — logi aplikacyjne
+### Grafana - logi aplikacyjne
 
 ![Grafana - logi aplikacyjne](docs/img/grafana-logs.png)
 
-### Grafana — Cadvisor exporter
+### Grafana - Cadvisor exporter
 
 ![Grafana - Cadvisor exporter](docs/img/grafana-cadvisor.png)
 
-### Grafana — FastAPI Observability
+### Grafana - FastAPI Observability
 
 ![Grafana - FastAPI Observability](docs/img/grafana-fastapi.png)
 
-### CI/CD — kroki workflow
+### CI/CD - kroki workflow
 
 ![CI/CD - kroki workflow](docs/img/ci-cd-steps.png)
 
-### CI/CD — skan podatności (Trivy)
+### CI/CD - skan podatności (Trivy)
 
 ![CI/CD - skan podatności](docs/img/ci-cd-vulnerabilities.png)
 
-> Zrzut pochodzi z repozytorium prywatnego. W repozytorium publicznym wyniki skanowania podatności (SARIF) mogą być widoczne w zakładce **Security and quality** — wynika to z wymagań i ograniczeń GitHub dotyczących code scaningu: [About code scanning](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning).
+> Zrzut pochodzi z repozytorium prywatnego. W repozytorium publicznym wyniki skanowania podatności (SARIF) mogą być widoczne w zakładce **Security and quality** - wynika to z wymagań i ograniczeń GitHub dotyczących code scaningu: [About code scanning](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning).
 
-### CI/CD — Security and quality (repozytorium publiczne)
+### CI/CD - Security and quality (repozytorium publiczne)
 
 ![CI/CD - Security and quality](docs/img/ci-cd-security-public.png)
 
@@ -176,7 +176,7 @@ Na `main` dodatkowo:
 
 - buduje i wypycha obrazy `app`, `backend`, `frontend` do GHCR
 - skanuje obrazy Trivy
-- automatycznie wdraża `backend` i `frontend` tylko na **development** — katalog `/opt/write-for-bielik-dev`, sekrety `DEV_VPS_HOST`, `DEV_VPS_USER`, `DEV_SSH_PRIVATE_KEY`
+- automatycznie wdraża `backend` i `frontend` tylko na **development** - katalog `/opt/write-for-bielik-dev`, sekrety `DEV_VPS_HOST`, `DEV_VPS_USER`, `DEV_SSH_PRIVATE_KEY`
 
 **Production** nie jest wdrażany automatycznie. Aby wdrożyć ręcznie:
 
@@ -186,20 +186,10 @@ Na `main` dodatkowo:
 
 Wdrożenie produkcyjne używa katalogu `/opt/write-for-bielik` oraz sekretów `VPS_HOST`, `VPS_USER`, `SSH_PRIVATE_KEY`.
 
-Aplikacja `app` nie jest automatycznie wdrażana przez CI — jej obraz jest budowany i skanowany, ale nie jest aktualizowany na VPS.
+Aplikacja `app` nie jest automatycznie wdrażana przez CI - jej obraz jest budowany i skanowany, ale nie jest aktualizowany na VPS.
 
 Jeśli przy `docker compose pull` pojawi się błąd `unauthorized`, zaloguj się do GHCR tokenem z uprawnieniem `read:packages`:
 
 ```bash
 echo "TWÓJ_PAT" | docker login ghcr.io -u vurmil --password-stdin
 ```
-
-## Częste problemy
-
-- `permission denied` dla plików z `monitoring/` — wykonaj `chmod -R a+rX monitoring`.
-- `grafana` nie widzi datasource'ów/dashboardów — sprawdź, czy `monitoring/grafana/provisioning` i `monitoring/grafana/dashboards` mają poprawny układ i przeładuj Grafanę:
-  ```bash
-  docker compose up -d --force-recreate grafana
-  ```
-- `frontend` restartuje się — sprawdź `docker compose logs frontend`; najczęściej brakuje `SITE_ADDRESS` w `.env`.
-- brak logów w Loki — sprawdź, czy kontener `alloy` działa (`docker compose ps alloy`) i czy ma dostęp do `/var/run/docker.sock`.
