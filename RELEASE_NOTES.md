@@ -1,3 +1,7 @@
+# Release Notes - v1.0.6
+
+- ci: include RELEASE_NOTES.md in release commit
+
 # Release Notes - v1.0.1
 
 ## Zmiany
