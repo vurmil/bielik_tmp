@@ -146,10 +146,17 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
+          platforms: linux/amd64
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.name }}:latest
             ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=Write for Bielik
+            org.opencontainers.image.description=Write For Bielik to prosta aplikacja do zbierania próbek polskiego pisma odręcznego
+            org.opencontainers.image.version=${{ needs.extract-version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.repository.updated_at }}
 
   trivy-scan:
     needs: build-and-push
