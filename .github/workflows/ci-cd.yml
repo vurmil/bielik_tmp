@@ -116,16 +116,13 @@ jobs:
       - name: Expose app for manual testing
         timeout-minutes: 20
         run: |
-          # Instalacja cloudflared
           curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
           chmod +x /usr/local/bin/cloudflared
 
-          # Start tunelu do portu aplikacji (np. 8080) w tle
-          cloudflared tunnel --url http://localhost:8080 > tunnel.log 2>&1 &
+          cloudflared tunnel --url http://localhost:8000 > tunnel.log 2>&1 &
           sleep 5
           grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' tunnel.log | head -n 1
 
-          # Trzymanie joba przy życiu, żebyś mógł poklikać
           sleep 1200
 
   # -------------------------------------------------------------------------
