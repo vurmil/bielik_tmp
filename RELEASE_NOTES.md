@@ -1,3 +1,13 @@
+# Release Notes - v1.0.1
+
+## Zmiany
+
+- CI3
+- CI2
+- CI
+- Annotate OCI image index with package metadata
+- Add OCI annotations for GHCR package description and fix build timestamp
+
 # Release Notes - v1.0.0
 
 ## Zmiany
