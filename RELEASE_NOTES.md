@@ -1,3 +1,9 @@
+# Release Notes - v1.0.5
+
+## Zmiany
+
+- Testowy release CI/CD
+
 # Release Notes - v1.0.1
 
 ## Zmiany
