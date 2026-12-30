@@ -67,7 +67,7 @@ echo "Validating version sources..."
 "$ROOT_DIR/.github/scripts/extract_version.sh"
 
 echo "Committing version changes..."
-git add VERSION app/pyproject.toml app/uv.lock backend/pyproject.toml backend/uv.lock
+git add VERSION app/pyproject.toml app/uv.lock backend/pyproject.toml backend/uv.lock RELEASE_NOTES.md
 if git diff --cached --quiet; then
     echo "Error: no version changes to commit" >&2
     exit 1
