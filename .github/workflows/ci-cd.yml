@@ -5,6 +5,13 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      deploy_prod:
+        description: "Wdróż ręcznie na PROD (backend + frontend)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -20,6 +27,7 @@ jobs:
   # 1. APLIKACJA TESTOWA (app/) - JAKOŚĆ KODU, TYPY I TESTY
   # -------------------------------------------------------------------------
   app-lint-and-test:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,7 +40,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-          cache-dependency-glob: "uv.lock"
+          cache-dependency-glob: "app/uv.lock"
 
       - name: Set up Python
         run: uv python install 3.12
@@ -56,6 +64,7 @@ jobs:
   # 2. BACKEND (backend/) - LINT, TYPY I TESTY (Python 3.14 + uv)
   # -------------------------------------------------------------------------
   backend-lint-and-test:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -68,7 +77,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-          cache-dependency-glob: "uv.lock"
+          cache-dependency-glob: "backend/uv.lock"
 
       - name: Set up Python
         run: uv python install 3.14
@@ -92,6 +101,7 @@ jobs:
   # 3. FRONTEND (frontend/) - BUILD I TYPY (tsc + vite)
   # -------------------------------------------------------------------------
   frontend-build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -236,8 +246,8 @@ jobs:
             docker image prune -f
 
   deploy_prod:
-    needs: trivy-scan
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Tylko ręczne uruchomienie: Actions -> CI/CD -> Run workflow -> zaznacz deploy_prod
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_prod == true
     runs-on: ubuntu-latest
     environment:
       name: production

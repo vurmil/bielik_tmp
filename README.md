@@ -160,9 +160,15 @@ Na `main` dodatkowo:
 
 - buduje i wypycha obrazy `app`, `backend`, `frontend` do GHCR
 - skanuje obrazy Trivy
-- wdraża `backend` i `frontend` na VPS w dwóch środowiskach:
-  - **development** — katalog `/opt/write-for-bielik-dev`, sekrety `DEV_VPS_HOST`, `DEV_VPS_USER`, `DEV_SSH_PRIVATE_KEY`
-  - **production** — katalog `/opt/write-for-bielik`, sekrety `VPS_HOST`, `VPS_USER`, `SSH_PRIVATE_KEY`
+- automatycznie wdraża `backend` i `frontend` tylko na **development** — katalog `/opt/write-for-bielik-dev`, sekrety `DEV_VPS_HOST`, `DEV_VPS_USER`, `DEV_SSH_PRIVATE_KEY`
+
+**Production** nie jest wdrażany automatycznie. Aby wdrożyć ręcznie:
+
+1. Wejdź w GitHub → **Actions** → **CI/CD**.
+2. Kliknij **Run workflow**, wybierz gałąź `main`.
+3. Zaznacz **Wdróż ręcznie na PROD (backend + frontend)** i uruchom.
+
+Wdrożenie produkcyjne używa katalogu `/opt/write-for-bielik` oraz sekretów `VPS_HOST`, `VPS_USER`, `SSH_PRIVATE_KEY`.
 
 Aplikacja `app` nie jest automatycznie wdrażana przez CI — jej obraz jest budowany i skanowany, ale nie jest aktualizowany na VPS.
 
