@@ -98,6 +98,8 @@ jobs:
           context: ${{ matrix.context }}
           platforms: linux/amd64
           push: true
+          provenance: mode=max
+          sbom: true
           tags: ${{ steps.tags.outputs.tags }}
           labels: |
             org.opencontainers.image.title=Write for Bielik
