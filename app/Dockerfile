@@ -6,7 +6,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 
 # --- Stage 2: runtime ---
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 ARG BUILD_DATE
 ARG VCS_REF
 ARG VERSION
