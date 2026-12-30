@@ -160,7 +160,11 @@ Na `main` dodatkowo:
 
 - buduje i wypycha obrazy `app`, `backend`, `frontend` do GHCR
 - skanuje obrazy Trivy
-- wdraża na VPS (wymaga sekretów `VPS_HOST`, `VPS_USER`, `SSH_PRIVATE_KEY`)
+- wdraża `backend` i `frontend` na VPS w dwóch środowiskach:
+  - **development** — katalog `/opt/write-for-bielik-dev`, sekrety `DEV_VPS_HOST`, `DEV_VPS_USER`, `DEV_SSH_PRIVATE_KEY`
+  - **production** — katalog `/opt/write-for-bielik`, sekrety `VPS_HOST`, `VPS_USER`, `SSH_PRIVATE_KEY`
+
+Aplikacja `app` nie jest automatycznie wdrażana przez CI — jej obraz jest budowany i skanowany, ale nie jest aktualizowany na VPS.
 
 Jeśli przy `docker compose pull` pojawi się błąd `unauthorized`, zaloguj się do GHCR tokenem z uprawnieniem `read:packages`:
 

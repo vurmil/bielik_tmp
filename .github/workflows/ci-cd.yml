@@ -210,14 +210,40 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 6. DEPLOY NA VPS PRZEZ SSH + DOCKER COMPOSE (backend + frontend)
+  #    app nie jest automatycznie deployowana
   # -------------------------------------------------------------------------
-  deploy:
+  deploy_dev:
     needs: trivy-scan
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    environment:
+      name: development
+      url: https://dev.twoja-domena.pl
     steps:
-      - name: Deploy to VPS via SSH
+      - name: Deploy DEV to VPS via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEV_VPS_HOST }}
+          username: ${{ secrets.DEV_VPS_USER }}
+          key: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            cd /opt/write-for-bielik-dev
+            export IMAGE_PREFIX=ghcr.io/${{ github.repository }}
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose pull backend frontend
+            docker compose up -d --no-deps backend frontend
+            docker image prune -f
+
+  deploy_prod:
+    needs: trivy-scan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://twoja-domena.pl
+    steps:
+      - name: Deploy PROD to VPS via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -228,6 +254,6 @@ jobs:
             cd /opt/write-for-bielik
             export IMAGE_PREFIX=ghcr.io/${{ github.repository }}
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose pull app backend frontend
-            docker compose up -d --no-deps app backend frontend
+            docker compose pull backend frontend
+            docker compose up -d --no-deps backend frontend
             docker image prune -f
