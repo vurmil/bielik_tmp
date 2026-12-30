@@ -21,6 +21,9 @@ jobs:
   # -------------------------------------------------------------------------
   app-lint-and-test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -29,21 +32,21 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: app/uv.lock
 
       - name: Set up Python
         run: uv python install 3.12
 
       - name: Install dependencies
-        run: uv sync --dev
+        run: uv sync --frozen --dev
 
       - name: Ruff (lint & format)
         run: |
-          uv run ruff check app
-          uv run ruff format --check app
+          uv run ruff check .
+          uv run ruff format --check .
 
       - name: Mypy (type check)
-        run: uv run mypy app/
+        run: uv run mypy .
 
       - name: Pytest
         run: uv run pytest || [ $? -eq 5 ]
@@ -123,7 +126,7 @@ jobs:
       matrix:
         include:
           - name: app
-            context: .
+            context: ./app
           - name: backend
             context: ./backend
           - name: frontend
