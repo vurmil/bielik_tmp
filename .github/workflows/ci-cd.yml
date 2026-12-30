@@ -228,6 +228,6 @@ jobs:
             cd /opt/write-for-bielik
             export IMAGE_PREFIX=ghcr.io/${{ github.repository }}
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose pull backend frontend
-            docker compose up -d --no-deps backend frontend
+            docker compose pull app backend frontend
+            docker compose up -d --no-deps app backend frontend
             docker image prune -f
