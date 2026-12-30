@@ -136,6 +136,12 @@ i wejdź na `http://127.0.0.1:3000`.
 
 > Zrzut pochodzi z repozytorium prywatnego. W repozytorium publicznym wyniki skanowania podatności (SARIF) mogą być widoczne w zakładce **Security and quality** — wynika to z wymagań i ograniczeń GitHub dotyczących code scaningu: [About code scanning](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning).
 
+### CI/CD — Security and quality (repozytorium publiczne)
+
+![CI/CD - Security and quality](docs/img/ci-cd-security-public.png)
+
+> Tak wyglądałaby zakładka **Security and quality** z alertami z uploadu SARIF, gdyby repozytorium było publiczne (lub miało wykupiony GitHub Code Security). Szczegóły i wymagania: [Managing code scanning alerts](https://docs.github.com/en/code-security/code-scanning/managing-code-scanning-alerts/managing-code-scanning-alerts-for-your-repository).
+
 ## Aktualizacja
 
 ```bash
