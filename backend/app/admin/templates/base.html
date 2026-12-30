@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}{% endblock %} · Pismo dla Bielika</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+{% if admin %}
+<header>
+  <a class="home" href="/">{% include "brand.html" %}</a>
+  <nav>
+    <a href="/"{% if request.url.path == "/" %} aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Stan</a>
+    <a href="/samples"{% if request.url.path.startswith("/samples") %} aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Próbki</a>
+  </nav>
+  <form method="post" action="/logout"><span>{{ admin }}</span><button>Wyloguj</button></form>
+</header>
+{% endif %}
+<main>{% block main %}{% endblock %}</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/<twoja-org-lub-nick>/<nazwa-repo>/backend:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/vurmil/bielik_tmp}/backend:latest
     restart: unless-stopped
     env_file:
       - .env
@@ -11,6 +11,18 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+  frontend:
+    image: ${IMAGE_PREFIX:-ghcr.io/vurmil/bielik_tmp}/frontend:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      - backend
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:latest

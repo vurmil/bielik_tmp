@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Logowanie{% endblock %}
+{% block main %}
+<form class="login" method="post" action="/login">
+  {% include "brand.html" %}
+  <h1>Zaloguj się</h1>
+  {% if failed %}<p role="alert">Nie udało się zalogować. Po 5 błędach logowanie jest zablokowane na 15 minut.</p>{% endif %}
+  <label>Login <input name="login" autocomplete="username" autocapitalize="none" maxlength="50" required autofocus></label>
+  <label>Hasło <input name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+  <label>Kod z aplikacji TOTP <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+  <button>Zaloguj</button>
+</form>
+{% endblock %}

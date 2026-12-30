@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Próbka{% endblock %}
+{% block main %}
+<a class="button back" href="/samples?page={{ page }}">Wszystkie próbki</a>
+<h1>Próbka</h1>
+<article>
+  <img src="/photos/{{ sample.id }}" width="{{ sample.width }}" height="{{ sample.height }}" alt="Zdjęcie kartki">
+  <div>
+    <blockquote>{{ sample.content }}</blockquote>
+    <table>
+      <tr><th>Numer</th><td>{{ sample.id }}</td></tr>
+      <tr><th>Wysłano</th><td>{{ sample.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</td></tr>
+      <tr><th>Piszący</th><td>{{ sample.writer_id|string|truncate(8, true, "") }}</td></tr>
+      <tr><th>Styl</th><td>{{ NAMES[sample.style] }}</td></tr>
+      <tr><th>Długość</th><td>{{ NAMES[sample.length] }}</td></tr>
+      <tr><th>Zdjęcie</th><td>{{ sample.width }} × {{ sample.height }} px, {{ (sample.bytes / 1000)|round|int }} kB</td></tr>
+    </table>
+  </div>
+</article>
+{% endblock %}

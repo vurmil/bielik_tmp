@@ -1,0 +1,61 @@
+{
+	log {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+		}
+	}
+	servers {
+		timeouts {
+			read_body 2m
+		}
+	}
+}
+
+(common) {
+	encode
+	header {
+		Strict-Transport-Security max-age=31536000
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
+
+{$SITE_ADDRESS} {
+	import common
+	header Content-Security-Policy "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+	handle /v1/* {
+		request_body {
+			max_size 9MB
+		}
+		reverse_proxy {$BACKEND:backend:8000} {
+			lb_try_duration 30s # restart backendu to dłuższe czekanie, a nie błąd
+		}
+	}
+	handle {
+		root {$WEB_ROOT:/srv}
+		header Cache-Control no-cache
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		header /fonts/* Cache-Control "public, max-age=2592000"
+		file_server
+	}
+}
+
+{$ADMIN_ADDRESS:http://admin.localhost} {
+	import common
+	header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+	@denied not remote_ip {$ADMIN_ALLOW:127.0.0.1/32 ::1/128}
+	respond @denied 403
+	handle /fonts/* {
+		root {$WEB_ROOT:/srv}
+		header Cache-Control "public, max-age=2592000"
+		file_server
+	}
+	request_body {
+		max_size 10KB
+	}
+	reverse_proxy {$ADMIN:admin:8000}
+}

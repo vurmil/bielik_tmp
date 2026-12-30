@@ -1,0 +1,25 @@
+[project]
+name = "write-for-bielik"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["boto3", "fastapi", "httpx", "jinja2", "pillow", "psycopg[binary,pool]", "pyarrow", "python-multipart", "segno", "uvicorn"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "playwright",
+    "pytest",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.mypy]
+python_version = "3.14"
+ignore_missing_imports = true
+follow_imports = "skip"

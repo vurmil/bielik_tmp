@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Próbki{% endblock %}
+{% block main %}
+<h1>Próbki</h1>
+{% if samples %}
+<ul class="grid">
+  {% for sample in samples %}
+  <li><a class="tile" href="/samples/{{ sample.id }}?page={{ page }}">
+    <img src="/photos/{{ sample.id }}?small=true" loading="lazy" alt="">
+    <span>{{ sample.content }}</span>
+    <time>{{ sample.created_at.strftime("%Y-%m-%d %H:%M") }}</time>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nie ma tu próbek.</p>
+{% endif %}
+<div class="pages">
+  {% if page > 1 %}<a class="button" href="?page={{ page - 1 }}">Nowsze</a>{% endif %}
+  {% if more %}<a class="button" href="?page={{ page + 1 }}">Starsze</a>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Stan{% endblock %}
+{% block main %}
+<h1>Stan</h1>
+<dl>
+  <div><dt>Zebrane próbki</dt><dd>{{ samples }}</dd></div>
+  <div><dt>Identyfikatory piszących</dt><dd>{{ writers }}</dd></div>
+</dl>
+<h2>Teksty od Bielika</h2>
+<div class="card table"><table>
+  <tr><th>Styl</th>{% for length, words in lengths.items() %}<th>{{ NAMES[length] }}, {{ words[0] }}–{{ words[1] }} słów</th>{% endfor %}<th>Wszystkie</th></tr>
+  {% for style, cells in stock.items() %}
+  <tr>
+    <td>{{ NAMES[style] }}</td>
+    {% for cell in cells %}<td><meter max="{{ target }}" value="{{ (cell or {}).stock or 0 }}"></meter> {{ (cell or {}).stock or 0 }} z {{ target }}</td>{% endfor %}
+    <td>{{ cells|select|sum(attribute="total") }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+<p>Zapas to teksty, których nikt jeszcze nie przepisał. Backend sam uzupełnia go do {{ target }} w każdym polu.{% if newest %} Ostatni tekst: {{ newest.strftime("%Y-%m-%d %H:%M") }} UTC.{% endif %}</p>
+{% endblock %}
