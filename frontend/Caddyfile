@@ -26,6 +26,7 @@
 
 {$SITE_ADDRESS} {
 	import common
+	log
 	header Content-Security-Policy "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 	handle /v1/* {
 		request_body {
