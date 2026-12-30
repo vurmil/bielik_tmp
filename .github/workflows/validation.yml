@@ -1,0 +1,117 @@
+name: Validation
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_call:
+    outputs:
+      version:
+        description: "Wersja projektu wyodrębniona z pliku VERSION"
+        value: ${{ jobs.extract-version.outputs.version }}
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-lint-and-test:
+    name: App (lint & test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "app/uv.lock"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: Ruff (lint & format)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Mypy (type check)
+        run: uv run mypy .
+
+      - name: Pytest
+        run: uv run pytest || [ $? -eq 5 ]
+
+  backend-lint-and-test:
+    name: Backend (lint & test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Set up Python
+        run: uv python install 3.14
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: Ruff (lint & format)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Mypy (type check)
+        run: uv run mypy app/
+
+      - name: Pytest
+        run: uv run pytest || [ $? -eq 5 ]
+
+  frontend-build:
+    name: Frontend (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (typecheck + Vite)
+        run: npm run build
+
+  extract-version:
+    name: Extract & Validate Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Extract project version
+        id: version
+        run: ./.github/scripts/extract_version.sh

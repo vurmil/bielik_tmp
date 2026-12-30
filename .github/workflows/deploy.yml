@@ -1,9 +1,7 @@
-name: CI/CD
+name: Build & Deploy
 
 on:
   push:
-    branches: ["main"]
-  pull_request:
     branches: ["main"]
   workflow_dispatch:
     inputs:
@@ -15,122 +13,24 @@ on:
 
 permissions:
   contents: read
-  packages: write
-  security-events: write
-  actions: read
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  app-lint-and-test:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: true
-          cache-dependency-glob: "app/uv.lock"
-
-      - name: Set up Python
-        run: uv python install 3.12
-
-      - name: Install dependencies
-        run: uv sync --frozen --dev
-
-      - name: Ruff (lint & format)
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-
-      - name: Mypy (type check)
-        run: uv run mypy .
-
-      - name: Pytest
-        run: uv run pytest || [ $? -eq 5 ]
-        # Kod 5 = brakuje testów; jak będą to testy w app/ będą uruchamiane automatycznie
-
-  backend-lint-and-test:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: true
-          cache-dependency-glob: "backend/uv.lock"
-
-      - name: Set up Python
-        run: uv python install 3.14
-
-      - name: Install dependencies
-        run: uv sync --frozen --dev
-
-      - name: Ruff (lint & format)
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-
-      - name: Mypy (type check)
-        run: uv run mypy app/
-
-      - name: Pytest
-        run: uv run pytest || [ $? -eq 5 ]
-        # Kod 5 = brakuje testów; jak będą to testy w backend/tests/ będą uruchamiane automatycznie
-
-  frontend-build:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build (typecheck + Vite)
-        run: npm run build
-
-  extract-version:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Extract project version
-        id: version
-        run: ./.github/scripts/extract_version.sh
+  validate:
+    name: Validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/validation.yml
 
   build-and-push:
-    needs: [extract-version, app-lint-and-test, backend-lint-and-test, frontend-build]
+    name: Build & Push (${{ matrix.name }})
+    needs: validate
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -167,13 +67,13 @@ jobs:
           labels: |
             org.opencontainers.image.title=Write for Bielik
             org.opencontainers.image.description=Write For Bielik to prosta aplikacja do zbierania próbek polskiego pisma odręcznego
-            org.opencontainers.image.version=${{ needs.extract-version.outputs.version }}
+            org.opencontainers.image.version=${{ needs.validate.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
           annotations: |
             index,manifest:org.opencontainers.image.title=Write for Bielik
             index,manifest:org.opencontainers.image.description=Write For Bielik to prosta aplikacja do zbierania próbek polskiego pisma odręcznego
-            index,manifest:org.opencontainers.image.version=${{ needs.extract-version.outputs.version }}
+            index,manifest:org.opencontainers.image.version=${{ needs.validate.outputs.version }}
             index,manifest:org.opencontainers.image.revision=${{ github.sha }}
             index,manifest:org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
           cache-from: type=gha,scope=${{ matrix.name }}
@@ -181,12 +81,17 @@ jobs:
           build-args: |
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
-            VERSION=${{ needs.extract-version.outputs.version }}
+            VERSION=${{ needs.validate.outputs.version }}
 
   trivy-scan:
+    name: Trivy Scan (${{ matrix.image }})
     needs: build-and-push
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
@@ -216,27 +121,14 @@ jobs:
           cat trivy-report.txt >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-      # Skan do GITHUBA (repo musi być publiczne, albo licka))
-      #- name: Run Trivy vulnerability scanner (SARIF)
-      #  uses: aquasecurity/trivy-action@v0.36.0
-      #  with:
-      #    image-ref: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}
-      #    format: 'sarif'
-      #    output: 'trivy-results.sarif'
-      #    exit-code: '0'
-      #    severity: 'CRITICAL,HIGH'
-
-      #- name: Upload Trivy scan results to GitHub Security tab
-      #  uses: github/codeql-action/upload-sarif@v4
-      #  if: always()
-      #  with:
-      #    sarif_file: 'trivy-results.sarif'
-      #    category: trivy-${{ matrix.image }}
-
   deploy_dev:
+    name: Deploy DEV
     needs: trivy-scan
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: development
       url: https://dev.twoja-domena.pl
@@ -250,15 +142,19 @@ jobs:
           script: |
             set -e
             cd /opt/write-for-bielik-dev
-            export IMAGE_PREFIX=ghcr.io/${{ github.repository }}
+            export IMAGE_PREFIX="$(printf 'ghcr.io/%s' '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose pull backend frontend
             docker compose up -d --no-deps backend frontend
             docker image prune -f
 
   deploy_prod:
+    name: Deploy PROD
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_prod == true
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: production
       url: https://twoja-domena.pl
@@ -272,7 +168,7 @@ jobs:
           script: |
             set -e
             cd /opt/write-for-bielik
-            export IMAGE_PREFIX=ghcr.io/${{ github.repository }}
+            export IMAGE_PREFIX="$(printf 'ghcr.io/%s' '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose pull backend frontend
             docker compose up -d --no-deps backend frontend
