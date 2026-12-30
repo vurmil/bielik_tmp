@@ -126,6 +126,16 @@ i wejdź na `http://127.0.0.1:3000`.
 
 ![Grafana - FastAPI Observability](docs/img/grafana-fastapi.png)
 
+### CI/CD — kroki workflow
+
+![CI/CD - kroki workflow](docs/img/ci-cd-steps.png)
+
+### CI/CD — skan podatności (Trivy)
+
+![CI/CD - skan podatności](docs/img/ci-cd-vulnerabilities.png)
+
+> Zrzut pochodzi z repozytorium prywatnego. W repozytorium publicznym wyniki skanowania podatności (SARIF) mogą być widoczne w zakładce **Security and quality** — wynika to z wymagań i ograniczeń GitHub dotyczących code scaningu: [About code scanning](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning).
+
 ## Aktualizacja
 
 ```bash
