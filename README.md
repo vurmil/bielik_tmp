@@ -3,9 +3,11 @@
 Projekt składa się z trzech aplikacji:
 
 - `app/` — testowa aplikacja FastAPI (`/` i `/health`, metryki na `/metrics`)
-- `backend/` — właściwy backend FastAPI (PostgreSQL, S3, Bielik)
-- `frontend/` — aplikacja React/Vite serwowana przez Caddy
+- `backend/` — backend FastAPI z gałęzi `team-alfa` (PostgreSQL, S3, Bielik)
+- `frontend/` — aplikacja React/Vite z gałęzi `team-alfa` serwowana przez Caddy
 - `monitoring/` — Prometheus, Grafana, Loki i Grafana Alloy (dashboardy i datasource'y są provisionowane automatycznie)
+
+> **Uwaga:** `backend/` i `frontend/` pochodzą z gałęzi `team-alfa` i **nie działają w pełni** w tym zestawieniu — uruchamiane są bez bazy danych i pozostałych wymaganych zależności. Służą wyłącznie do pokazania działania monitoringu i prezentacji projektu.
 
 ## Wymagania
 
@@ -109,6 +111,20 @@ i wejdź na `http://127.0.0.1:3000`.
   - `Logs` (logi kontenerów, filtr po `service`)
 - **Grafana Alloy** zbiera logi wszystkich kontenerów Dockera i wysyła je do Lokiego.
 - W Grafanze: **Explore → Loki**, np. `{service="backend"}` lub `{service=~"app|backend|frontend"}`.
+
+## Zrzuty ekranu
+
+### Grafana — logi aplikacyjne
+
+![Grafana - logi aplikacyjne](docs/img/grafana-logs.png)
+
+### Grafana — Cadvisor exporter
+
+![Grafana - Cadvisor exporter](docs/img/grafana-cadvisor.png)
+
+### Grafana — FastAPI Observability
+
+![Grafana - FastAPI Observability](docs/img/grafana-fastapi.png)
 
 ## Aktualizacja
 
